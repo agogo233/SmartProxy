@@ -172,6 +172,46 @@ export class Utils {
 		return false;
 	}
 
+	public static isValidProxyHost(host: string): boolean {
+		if (!host || typeof host !== 'string')
+			return false;
+
+		// The URL parser silently strips tab/newline and trims control chars/spaces, so check them first.
+		// It also accepts ";", which separates the entries of a PAC result and would allow adding a "DIRECT" fallback.
+		if (/[\x00-\x20\x7f;]/.test(host))
+			return false;
+
+		let hostForUrl = host;
+		// bare IPv6 address
+		if (hostForUrl.includes(':') && !hostForUrl.startsWith('['))
+			hostForUrl = `[${hostForUrl}]`;
+
+		try {
+			// The fixed port ':1' reveals if the input spilled past the host part (e.g. 'host:80', 'host/x', 'user@host')
+			const url = new URL(`http://${hostForUrl}:1/`);
+			return url.hostname !== '' &&
+				url.port === '1' &&
+				url.pathname === '/' &&
+				!url.username &&
+				!url.password &&
+				!url.search &&
+				!url.hash;
+		} catch {
+			return false;
+		}
+	}
+
+	public static escapeHtmlSpecialChars(value: any): string {
+		if (value == null)
+			return '';
+		return String(value)
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;')
+			.replace(/"/g, '&quot;')
+			.replace(/'/g, '&#39;');
+	}
+
 	public static isIPRelaxed(address: string): boolean {
 		if (!address) return false;
 
@@ -612,6 +652,8 @@ export class Utils {
 		const right = parts[1] ? parts[1].split(':').filter(Boolean) : [];
 		const missing = 8 - (left.length + right.length);
 		if (missing < 0) return null;
+		// without `::` all the 8 groups are required, otherwise it can be `host:port`
+		if (parts.length === 1 && missing !== 0) return null;
 
 		const full: string[] = [];
 		for (const p of left) full.push(p.padStart(4, '0'));
@@ -692,19 +734,17 @@ export class Utils {
 				// fully wildcard group
 				groupRegex.push('[0-9a-fA-F]{1,4}');
 			} else {
-				// partial group: compute start/end
-				const start = ng;
-				const end = ng | (~mg & 0xFFFF);
+				// partial group: digit by digit, all the 4 digits are required
+				let digits = '';
+				for (let shift = 12; shift >= 0; shift -= 4) {
+					const start = (ng >>> shift) & 0xF;
+					const end = start | (~(mg >>> shift) & 0xF);
 
-				// small ranges -> enumerate
-				if (end - start <= 10) {
-					const vals: string[] = [];
-					for (let v = start; v <= end; v++) vals.push(v.toString(16));
-					groupRegex.push(`(?:${vals.join('|')})`);
-				} else {
-					// fallback: permissive group matcher
-					groupRegex.push('[0-9a-fA-F]{1,4}');
+					digits += start === end ?
+						start.toString(16) :
+						`[${'0123456789abcdef'.substring(start, end + 1)}]`;
 				}
+				groupRegex.push(digits);
 			}
 		}
 

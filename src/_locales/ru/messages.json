@@ -174,6 +174,9 @@
 	"proxyableGridCol_RuleStatus_ProxyPerOrigin": {
 		"message": "Из родительской вкладки"
 	},
+	"proxyableGridCol_RuleStatus_BypassPerOrigin": {
+		"message": "Обход из родительской вкладки"
+	},
 	"proxyableGridCol_RuleStatus_MatchedRule": {
 		"message": "Совпадение"
 	},
@@ -234,11 +237,20 @@
 	"settingsGeneralProxyPerOriginDisabled": {
 		"message": "Прокси для вкладки/источника отключены"
 	},
+	"settingsGeneralBypassPerOrigin": {
+		"message": "Обход прокси для вкладки/источника"
+	},
+	"settingsGeneralBypassPerOriginDesc": {
+		"message": "Когда правило обхода совпадает с адресом вкладки, все запросы этой вкладки идут напрямую в обход прокси, даже к другим доменам. Вам не понадобятся отдельные правила для каждого домена, который загружает страница."
+	},
 	"settingsRuleEnableProxyPerOrigin": {
 		"message": "Включить прокси для вкладки/источника для этого правила"
 	},
 	"settingsRuleEnableProxyPerOriginDesc": {
 		"message": "Если включено, запросы из соответствующей вкладки/источника также используют прокси этого правила."
+	},
+	"settingsRuleEnableBypassPerOrigin": {
+		"message": "Включить обход прокси для вкладки/источника для этого правила"
 	},
 	"settingsGeneralSyncing": {
 		"message": "Синхронизация"
@@ -680,6 +692,9 @@
 	},
 	"settingsServersProxyDNS": {
 		"message": "DNS через прокси при использовании SOCKS v5"
+	},
+	"settingsServersFirefoxDnsPrivacyHint": {
+		"message": "Для большей приватности DNS установите в Firefox DNS через HTTPS на «Персональная» и включите «Всегда предупреждать, если безопасный DNS недоступен»."
 	},
 	"settingsServersUsername": {
 		"message": "Имя пользователя:"

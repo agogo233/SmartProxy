@@ -157,10 +157,10 @@ export const RuleImporter = {
 					if (fail) fail();
 					return;
 				}
-				let blackListRules = externalAppRuleParser.Switchy.convertToProxyRule(switchyRules.compiled);
+				let switchyLists = externalAppRuleParser.Switchy.splitByResult(switchyRules.compiled);
 				rules = {
-					blackList: blackListRules,
-					whiteList: [],
+					blackList: externalAppRuleParser.Switchy.convertToProxyRule(switchyLists.proxied),
+					whiteList: externalAppRuleParser.Switchy.convertToProxyRule(switchyLists.direct),
 				};
 			} else {
 				if (fail) fail();
@@ -817,9 +817,7 @@ export const externalAppRuleParser = {
 			let hasSpecialChars = line.includes('*') || line.includes('(');
 
 			function rectifyRegexChars() {
-				line = line.replace('*', '.+').replace('?', '\\?');
-				line = line.replace('(', '\\(').replace(')', '\\)');
-				line = line.replace('.', '\\.');
+				line = line.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
 			}
 
 			if (line.startsWith('||')) {
@@ -925,6 +923,22 @@ export const externalAppRuleParser = {
 				rules: parsedRules,
 			});
 			return compiledRules;
+		},
+		/** Separates the direct rules (`!rule`, or `rule +direct` in a list that is `@with result`) from the proxied ones */
+		splitByResult(switchyCompiled: any[]): { proxied: any[]; direct: any[] } {
+			let isDirect = (rule: any) => rule.profileName == 'direct' || rule.profileName == 'default-profile-name';
+			// the regex of `*`, `*.*`, `True:`, `UrlWildcard: *`, `HostRegex: .*` and similar
+			let catchAllRegex = /^(?:\(\?:\)|\(\?:\^\|\\\.\)|\^|\$|\^?\.|\^?\.[*+]\$?)$/;
+			// the regex of `*:*`, `*://*`, `*://*/*` and `Bypass: *:*`, these are only a catch-all for urls
+			let catchAllUrls = [':', ':\\/\\/', ':\\/\\/.*\\/', '^[^:]+:\\/\\/[^\\/]*:*\\/'];
+			let isCatchAll = (rule: any) => catchAllRegex.test(rule.expression?.source) ||
+				(rule.args?.[0] == 'url' && catchAllUrls.includes(rule.expression?.source));
+
+			return {
+				proxied: switchyCompiled.filter((rule) => !isDirect(rule)),
+				// a catch-all is only the default of the list, as a white-list rule it would match everything
+				direct: switchyCompiled.filter((rule) => isDirect(rule) && !isCatchAll(rule)),
+			};
 		},
 		convertToSubscriptionProxyRule(switchyCompiled: any[]): SubscriptionProxyRule[] {
 			if (!switchyCompiled || !switchyCompiled.length) return [];
